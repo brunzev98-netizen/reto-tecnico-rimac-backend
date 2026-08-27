@@ -1,0 +1,98 @@
+service: rimac-starwars-api
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  stage: ${opt:stage, 'dev'}
+  region: us-east-1
+  memorySize: 256
+  timeout: 10
+  environment:
+    DYNAMODB_TABLE: Personas-${self:provider.stage}
+    SWAPI_BASE_URL: https://swapi.py4e.com/api
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource: "arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.DYNAMODB_TABLE}"
+
+plugins:
+  - serverless-plugin-typescript
+  - serverless-offline
+
+functions:
+  # Endpoint 1: Integración con SWAPI y traducción de atributos (Inglés -> Español)
+  getSwapiPeople:
+    handler: src/infrastructure/entrypoints/handlers/getSwapiPeople.handler
+    events:
+      - http:
+          path: swapi/people
+          method: get
+          cors: true
+      - http:
+          path: swapi/people/{id}
+          method: get
+          cors: true
+
+  # Endpoint 2: Crear elemento personalizado en DynamoDB (POST)
+  createPersona:
+    handler: src/infrastructure/entrypoints/handlers/createPersona.handler
+    events:
+      - http:
+          path: personas
+          method: post
+          cors: true
+
+  # Endpoint 3: Obtener elementos almacenados en DynamoDB (GET)
+  getPersonas:
+    handler: src/infrastructure/entrypoints/handlers/getPersonas.handler
+    events:
+      - http:
+          path: personas
+          method: get
+          cors: true
+
+  # Endpoint 4 (Bonus - Mayor Complejidad): Integración combinada SWAPI + DynamoDB
+  getCombined:
+    handler: src/infrastructure/entrypoints/handlers/getCombined.handler
+    events:
+      - http:
+          path: integracion/combinado
+          method: get
+          cors: true
+
+  # Endpoint 5 (Bonus - Documentación): Swagger / OpenAPI UI
+  swaggerDocs:
+    handler: src/infrastructure/entrypoints/handlers/swaggerUi.handler
+    events:
+      - http:
+          path: docs
+          method: get
+          cors: true
+      - http:
+          path: docs/openapi.json
+          method: get
+          cors: true
+
+resources:
+  Resources:
+    PersonasTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.DYNAMODB_TABLE}
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST

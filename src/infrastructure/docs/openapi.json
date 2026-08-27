@@ -1,0 +1,153 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Rímac Seguros - Reto Técnico Serverless API",
+    "description": "API REST Serverless desarrollada con Node.js, TypeScript y Arquitectura Hexagonal. Integra SWAPI con traducción de atributos de Inglés a Español y gestión de personas en AWS DynamoDB.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000/dev",
+      "description": "Servidor de Desarrollo Local (Serverless Offline)"
+    },
+    {
+      "url": "https://api.rimac.com/dev",
+      "description": "Servidor de Producción AWS API Gateway"
+    }
+  ],
+  "tags": [
+    { "name": "Star Wars (SWAPI)", "description": "Endpoints para consultar y traducir personajes de SWAPI" },
+    { "name": "Personas (DynamoDB)", "description": "Endpoints para la gestión de personas en base de datos propia" },
+    { "name": "Integraciones Avanzadas", "description": "Endpoints combinados y lógica avanzada" }
+  ],
+  "paths": {
+    "/swapi/people": {
+      "get": {
+        "tags": ["Star Wars (SWAPI)"],
+        "summary": "Obtener lista de personajes de Star Wars traducidos al español",
+        "description": "Consume el endpoint público de SWAPI y traduce automáticamente todos sus campos del inglés al español.",
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa con la lista traducida",
+            "content": {
+              "application/json": {
+                "example": {
+                  "exito": true,
+                  "mensaje": "Lista de personajes de SWAPI traducida con éxito",
+                  "data": [
+                    {
+                      "nombre": "Luke Skywalker",
+                      "altura": "172",
+                      "masa": "77",
+                      "color_cabello": "blond",
+                      "color_piel": "fair",
+                      "color_ojos": "blue",
+                      "anio_nacimiento": "19BBY",
+                      "genero": "male",
+                      "planeta_natal": "https://swapi.py4e.com/api/planets/1/"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/swapi/people/{id}": {
+      "get": {
+        "tags": ["Star Wars (SWAPI)"],
+        "summary": "Obtener un personaje específico de Star Wars traducido al español por ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID del personaje en SWAPI (Ej: 1 para Luke Skywalker)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Personaje traducido exitosamente"
+          },
+          "404": {
+            "description": "Personaje no encontrado"
+          }
+        }
+      }
+    },
+    "/personas": {
+      "get": {
+        "tags": ["Personas (DynamoDB)"],
+        "summary": "Obtener todos los registros guardados en DynamoDB",
+        "description": "Recupera la lista de personas registradas a través del endpoint POST.",
+        "responses": {
+          "200": {
+            "description": "Lista de personas almacenadas"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Personas (DynamoDB)"],
+        "summary": "Crear un nuevo registro de persona en DynamoDB",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearPersonaPayload"
+              },
+              "example": {
+                "nombre": "Carlos Seguros",
+                "especie": "Humano",
+                "planetaOrigen": "Tierra",
+                "edad": 32,
+                "ocupacion": "Analista Senior",
+                "estado": "Activo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persona creada exitosamente"
+          },
+          "400": {
+            "description": "Faltan campos obligatorios"
+          }
+        }
+      }
+    },
+    "/integracion/combinado": {
+      "get": {
+        "tags": ["Integraciones Avanzadas"],
+        "summary": "Endpoint Bonus de Mayor Complejidad: Integración SWAPI + DynamoDB",
+        "description": "Consolida en una sola respuesta tanto los datos traducidos de SWAPI como los almacenados en la base de datos propia.",
+        "responses": {
+          "200": {
+            "description": "Datos integrados correctamente"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CrearPersonaPayload": {
+        "type": "object",
+        "required": ["nombre", "especie", "planetaOrigen"],
+        "properties": {
+          "nombre": { "type": "string", "example": "Carlos Seguros" },
+          "especie": { "type": "string", "example": "Humano" },
+          "planetaOrigen": { "type": "string", "example": "Tierra" },
+          "edad": { "type": "integer", "example": 32 },
+          "ocupacion": { "type": "string", "example": "Analista Senior" },
+          "estado": { "type": "string", "example": "Activo" }
+        }
+      }
+    }
+  }
+}
